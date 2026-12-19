@@ -46,16 +46,33 @@ SCOPE_READ: Final = "read"
 SCOPE_CHORES: Final = "chores"
 SCOPE_ROUTINES: Final = "routines"
 SCOPE_PRESENCE: Final = "presence"
+SCOPE_APPROVALS: Final = "approvals"
+SCOPE_REWARDS: Final = "rewards"
 
 # Service names and fields.
 SERVICE_COMPLETE_CHORE: Final = "complete_chore"
 SERVICE_START_CHORE: Final = "start_chore"
 SERVICE_ASSIGN_CHORE: Final = "assign_chore"
 SERVICE_RUN_ROUTINE: Final = "run_routine"
+SERVICE_APPROVE_CHORE: Final = "approve_chore"
+SERVICE_SEND_BACK_CHORE: Final = "send_back_chore"
+SERVICE_REDEEM_REWARD: Final = "redeem_reward"
+SERVICE_RESOLVE_REWARD_REQUEST: Final = "resolve_reward_request"
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 ATTR_CHORE_ID: Final = "chore_id"
 ATTR_MEMBER_ID: Final = "member_id"
 ATTR_ROUTINE_ID: Final = "routine_id"
+ATTR_STEP_IDS: Final = "completed_step_ids"
+ATTR_REWARD_ID: Final = "reward_id"
+ATTR_REQUEST_ID: Final = "request_id"
+ATTR_APPROVED: Final = "approved"
+ATTR_NOTE: Final = "note"
+ATTR_DATE: Final = "date"
+
+# The dashboard cards (frontend/ in this folder).
+FRONTEND_URL: Final = "/taskbandit_frontend"
+CARDS_FILE: Final = "taskbandit-cards.js"
+SIGNAL_UNLOADED: Final = "taskbandit_unloaded_{}"
 
 # Messages for the persistent notification that reports a completion outcome.
 OUTCOME_MESSAGES: Final[dict[str, dict[str, str]]] = {

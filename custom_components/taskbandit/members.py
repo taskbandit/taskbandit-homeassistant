@@ -64,7 +64,13 @@ def member_for_context(
     hass: HomeAssistant, options: dict[str, Any], context: Context | None
 ) -> str | None:
     """The TaskBandit member of the HA user behind an action, if mapped."""
-    user_id = context.user_id if context else None
+    return member_for_user(hass, options, context.user_id if context else None)
+
+
+def member_for_user(
+    hass: HomeAssistant, options: dict[str, Any], user_id: str | None
+) -> str | None:
+    """The TaskBandit member of a Home Assistant user, if mapped."""
     if not user_id:
         return None
     mapped = person_to_member(options)

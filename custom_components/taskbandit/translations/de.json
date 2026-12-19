@@ -43,6 +43,13 @@
         "data": {
           "token": "Token"
         }
+      },
+      "reconfigure": {
+        "title": "Token ändern",
+        "description": "Füge ein neues Token aus TaskBandit ein (Einstellungen → Integrationen → Home Assistant), zum Beispiel eines, das auch freigeben oder Belohnungen einlösen darf.",
+        "data": {
+          "token": "Token"
+        }
       }
     },
     "error": {
@@ -56,7 +63,8 @@
     "abort": {
       "already_configured": "Dieser Haushalt ist bereits eingerichtet.",
       "reauth_successful": "Das Token wurde aktualisiert.",
-      "wrong_household": "Dieses Token gehört zu einem anderen Haushalt."
+      "wrong_household": "Dieses Token gehört zu einem anderen Haushalt.",
+      "reconfigure_successful": "Das Token wurde aktualisiert."
     },
     "flow_title": "TaskBandit ({url})"
   },
@@ -156,6 +164,10 @@
         "member_id": {
           "name": "Erledigt von",
           "description": "Das TaskBandit-Mitglied, das es erledigt hat. Standard: das Mitglied des Home-Assistant-Benutzers, der die Aktion auslöst."
+        },
+        "completed_step_ids": {
+          "name": "Erledigte Schritte",
+          "description": "IDs der abgehakten Schritte."
         }
       }
     },
@@ -212,6 +224,112 @@
           "description": "Das TaskBandit-Mitglied, das es erledigt hat. Standard: das Mitglied des Home-Assistant-Benutzers, der die Aktion auslöst."
         }
       }
+    },
+    "approve_chore": {
+      "name": "Aufgabe freigeben",
+      "description": "Gibt eine eingereichte Aufgabe frei. Erfordert einen Home-Assistant-Benutzer, der einem Elternteil oder Admin zugeordnet ist.",
+      "fields": {
+        "chore_id": {
+          "name": "Aufgaben-ID",
+          "description": "Die ID der Aufgabe."
+        },
+        "member_id": {
+          "name": "Freigegeben von",
+          "description": "Elternteil oder Admin. Nur Automationen setzen das: bei einem Home-Assistant-Benutzer ist es immer das eigene Mitglied."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz, die das Mitglied sieht."
+        },
+        "config_entry_id": {
+          "name": "Haushalt",
+          "description": "Der TaskBandit-Haushalt. Nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    },
+    "send_back_chore": {
+      "name": "Aufgabe zurückschicken",
+      "description": "Schickt eine eingereichte Aufgabe zum Nachbessern zurück. Erfordert einen Home-Assistant-Benutzer, der einem Elternteil oder Admin zugeordnet ist.",
+      "fields": {
+        "chore_id": {
+          "name": "Aufgaben-ID",
+          "description": "Die ID der Aufgabe."
+        },
+        "member_id": {
+          "name": "Freigegeben von",
+          "description": "Elternteil oder Admin. Nur Automationen setzen das: bei einem Home-Assistant-Benutzer ist es immer das eigene Mitglied."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz, die das Mitglied sieht."
+        },
+        "config_entry_id": {
+          "name": "Haushalt",
+          "description": "Der TaskBandit-Haushalt. Nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    },
+    "resolve_reward_request": {
+      "name": "Belohnungsanfrage beantworten",
+      "description": "Gibt eine angefragte Belohnung frei oder lehnt sie ab.",
+      "fields": {
+        "request_id": {
+          "name": "Anfrage-ID",
+          "description": "Die ID der Belohnungsanfrage."
+        },
+        "approved": {
+          "name": "Genehmigt",
+          "description": "An zum Genehmigen, aus zum Ablehnen."
+        },
+        "member_id": {
+          "name": "Freigegeben von",
+          "description": "Elternteil oder Admin. Nur Automationen setzen das: bei einem Home-Assistant-Benutzer ist es immer das eigene Mitglied."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz, die das Mitglied sieht."
+        },
+        "config_entry_id": {
+          "name": "Haushalt",
+          "description": "Der TaskBandit-Haushalt. Nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    },
+    "redeem_reward": {
+      "name": "Belohnung einlösen",
+      "description": "Löst eine Belohnung mit den Punkten eines Kindes ein.",
+      "fields": {
+        "reward_id": {
+          "name": "Belohnungs-ID",
+          "description": "Die ID der Belohnung."
+        },
+        "member_id": {
+          "name": "Kind",
+          "description": "Wessen Punkte verwendet werden. Der Benutzer eines Kindes kann nur die eigenen verwenden."
+        },
+        "date": {
+          "name": "Tag",
+          "description": "Der zu buchende Tag, bei Tagesbelohnungen."
+        },
+        "config_entry_id": {
+          "name": "Haushalt",
+          "description": "Der TaskBandit-Haushalt. Nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "name_an_adult": {
+      "message": "Setze member_id auf den Elternteil oder Admin, der freigibt."
+    },
+    "adult_login_needed": {
+      "message": "Freigeben kann nur ein Home-Assistant-Benutzer, der einem Elternteil oder Admin zugeordnet ist."
+    },
+    "own_points_only": {
+      "message": "Du kannst nur deine eigenen Punkte verwenden."
+    },
+    "name_a_child": {
+      "message": "Nur Kinder können Belohnungen einlösen. Wähle das Kind."
     }
   }
 }

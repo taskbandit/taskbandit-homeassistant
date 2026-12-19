@@ -10,6 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
 from .api import TaskBanditClient
@@ -21,12 +22,15 @@ from .const import (
     CONF_PRESENCE_MAP,
     DOMAIN,
     LOGGER,
+    SIGNAL_UNLOADED,
 )
+from .frontend import async_register_frontend
 from .members import async_check_mapping
 from .coordinator import TaskBanditConfigEntry, TaskBanditCoordinator, TaskBanditRuntimeData
 from .presence import async_setup_presence
 from .push import async_remove_push, async_setup_push, async_teardown_push
 from .services import async_setup_services
+from .websocket import async_setup_websocket
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -39,8 +43,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the TaskBandit services."""
+    """Set up the TaskBandit services, and what the dashboard cards need."""
     async_setup_services(hass)
+    async_setup_websocket(hass)
+    await async_register_frontend(hass)
     return True
 
 
@@ -50,6 +56,7 @@ def _client(hass: HomeAssistant, entry: TaskBanditConfigEntry) -> TaskBanditClie
         async_get_clientsession(hass, verify_ssl=entry.data.get(CONF_VERIFY_SSL, True)),
         entry.data[CONF_URL],
         entry.data[CONF_TOKEN],
+        hass.config.language,
     )
 
 
@@ -111,7 +118,11 @@ async def _async_update_listener(hass: HomeAssistant, entry: TaskBanditConfigEnt
 async def async_unload_entry(hass: HomeAssistant, entry: TaskBanditConfigEntry) -> bool:
     """Unload a config entry."""
     await async_teardown_push(hass, entry)
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        # Open dashboard cards subscribe again once the entry is back.
+        async_dispatcher_send(hass, SIGNAL_UNLOADED.format(entry.entry_id))
+    return unloaded
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: TaskBanditConfigEntry) -> None:

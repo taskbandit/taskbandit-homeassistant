@@ -43,3 +43,24 @@ jobs:
         run: pip install -r requirements_test.txt
       - name: Run tests
         run: pytest -q
+
+  cards:
+    name: Dashboard cards
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # HACS installs the committed file, so it has to match the sources.
+      - name: Check the built cards are up to date
+        run: git diff --exit-code -- ../custom_components/taskbandit/frontend

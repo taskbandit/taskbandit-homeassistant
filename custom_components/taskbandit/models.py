@@ -22,6 +22,18 @@ class Member:
     overdue_chores: int
     due_today: int
     presence: str | None
+    # Sent by TaskBandit servers that support the dashboard cards.
+    leaderboard_points: int | None = None
+    awaiting_approval: int = 0
+    simple_view: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """One step of a chore (its checklist)."""
+
+    id: str
+    title: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +49,64 @@ class Chore:
     state: str | None
     requires_photo: bool
     points: int
+    steps: tuple[Step, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Approval:
+    """A chore waiting for a parent."""
+
+    id: str
+    title: str
+    group: str | None
+    assignee_id: str | None
+    submitted_at: datetime | None
+    points: int
+    note: str | None
+    steps_done: int
+    steps_total: int
+    photos: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Booking:
+    """A day a daily reward is already booked for."""
+
+    member_id: str
+    date: str
+
+
+@dataclass(frozen=True, slots=True)
+class Reward:
+    """A reward children can redeem."""
+
+    id: str
+    title: str
+    description: str | None
+    cost: int
+    daily: bool
+    bookings: tuple[Booking, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class RewardRequest:
+    """A redemption waiting for a parent."""
+
+    id: str
+    reward_id: str | None
+    title: str
+    member_id: str
+    points: int
+    date: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Rewards:
+    """The household's rewards."""
+
+    requires_approval: bool
+    items: tuple[Reward, ...] = ()
+    requests: tuple[RewardRequest, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +143,17 @@ class TaskBanditState:
     goal: Goal | None = None
     routines: dict[str, Routine] = field(default_factory=dict)
     updated_at: datetime | None = None
+    # What the token may do; None with a server too old to say.
+    scopes: tuple[str, ...] | None = None
+    web_url: str | None = None
+    leaderboard_reset: str | None = None
+    approvals: list[Approval] = field(default_factory=list)
+    # None while rewards are off (or with an older server).
+    rewards: Rewards | None = None
+
+    def may(self, scope: str) -> bool:
+        """Whether the token has a scope. An older server doesn't say: try it."""
+        return self.scopes is None or scope in self.scopes
 
     def chores_for(self, member_id: str | None) -> list[Chore]:
         """Chores assigned to a member, or the unassigned ones for None."""
@@ -113,6 +194,74 @@ def _datetime(value: Any) -> datetime | None:
         return None
 
 
+def _dicts(value: Any) -> list[dict[str, Any]]:
+    """The entries of a list that are objects with an id."""
+    if not isinstance(value, list):
+        return []
+    return [raw for raw in value if isinstance(raw, dict) and _str(raw.get("id"))]
+
+
+def _web_url(value: Any) -> str | None:
+    url = _str(value)
+    return url if url and url.startswith(("http://", "https://")) else None
+
+
+def _approvals(value: Any) -> list[Approval]:
+    return [
+        Approval(
+            id=raw["id"],
+            title=_str(raw.get("title")) or raw["id"],
+            group=_str(raw.get("group")),
+            assignee_id=_str(raw.get("assigneeId")),
+            submitted_at=_datetime(raw.get("submittedAt")),
+            points=_int(raw.get("points")),
+            note=_str(raw.get("note")),
+            steps_done=_int(raw.get("stepsDone")),
+            steps_total=_int(raw.get("stepsTotal")),
+            photos=tuple(photo for photo in raw.get("photos") or [] if _str(photo)),
+        )
+        for raw in _dicts(value)
+    ]
+
+
+def _rewards(value: Any) -> Rewards | None:
+    if not isinstance(value, dict):
+        return None
+    items = tuple(
+        Reward(
+            id=raw["id"],
+            title=_str(raw.get("title")) or raw["id"],
+            description=_str(raw.get("description")),
+            cost=_int(raw.get("cost")),
+            daily=bool(raw.get("daily")),
+            bookings=tuple(
+                Booking(member_id=booking["memberId"], date=booking["date"])
+                for booking in raw.get("bookings") or []
+                if isinstance(booking, dict)
+                and _str(booking.get("memberId"))
+                and _str(booking.get("date"))
+            ),
+        )
+        for raw in _dicts(value.get("items"))
+    )
+    requests = tuple(
+        RewardRequest(
+            id=raw["id"],
+            reward_id=_str(raw.get("rewardId")),
+            title=_str(raw.get("title")) or "",
+            member_id=_str(raw.get("memberId")) or "",
+            points=_int(raw.get("points")),
+            date=_str(raw.get("date")),
+        )
+        for raw in _dicts(value.get("requests"))
+    )
+    return Rewards(
+        requires_approval=bool(value.get("requiresApproval", True)),
+        items=items,
+        requests=requests,
+    )
+
+
 def parse_state(data: dict[str, Any]) -> TaskBanditState:
     """Parse a `/state` response. Raises ValueError when it has no household."""
     household = data.get("household")
@@ -133,6 +282,11 @@ def parse_state(data: dict[str, Any]) -> TaskBanditState:
             overdue_chores=_int(raw.get("overdueChores")),
             due_today=_int(raw.get("dueToday")),
             presence=_str(raw.get("presence")),
+            leaderboard_points=(
+                _int(raw.get("leaderboardPoints")) if "leaderboardPoints" in raw else None
+            ),
+            awaiting_approval=_int(raw.get("awaitingApproval")),
+            simple_view=bool(raw.get("simpleView")),
         )
 
     chores: list[Chore] = []
@@ -150,6 +304,10 @@ def parse_state(data: dict[str, Any]) -> TaskBanditState:
                 state=_str(raw.get("state")),
                 requires_photo=bool(raw.get("requiresPhoto")),
                 points=_int(raw.get("points")),
+                steps=tuple(
+                    Step(id=step["id"], title=_str(step.get("title")) or "")
+                    for step in _dicts(raw.get("steps"))
+                ),
             )
         )
 
@@ -190,4 +348,13 @@ def parse_state(data: dict[str, Any]) -> TaskBanditState:
         goal=goal,
         routines=routines,
         updated_at=_datetime(data.get("updatedAt")),
+        scopes=(
+            tuple(scope for scope in data["scopes"] if isinstance(scope, str))
+            if isinstance(data.get("scopes"), list)
+            else None
+        ),
+        web_url=_web_url(data.get("webUrl")),
+        leaderboard_reset=_str(household.get("leaderboardReset")),
+        approvals=_approvals(data.get("approvals")),
+        rewards=_rewards(data.get("rewards")),
     )

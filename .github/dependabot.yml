@@ -13,3 +13,10 @@ updates:
       prefix: "chore(deps)"
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    commit-message:
+      prefix: "chore(deps)"
+    schedule:
+      interval: "weekly"

@@ -2,14 +2,17 @@
   "domain": "taskbandit",
   "name": "TaskBandit",
   "after_dependencies": [
-    "cloud"
+    "cloud",
+    "frontend"
   ],
   "codeowners": [
     "@kriziw"
   ],
   "config_flow": true,
   "dependencies": [
-    "webhook"
+    "http",
+    "webhook",
+    "websocket_api"
   ],
   "documentation": "https://github.com/kriziw/taskbandit-homeassistant",
   "integration_type": "service",

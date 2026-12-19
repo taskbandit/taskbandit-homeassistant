@@ -241,6 +241,27 @@ class TaskBanditConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"url": entry.data[CONF_URL]},
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Swap the token, for example for one with more permissions."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            token = user_input[CONF_TOKEN].strip()
+            state, errors = await _async_validate(
+                self.hass, entry.data[CONF_URL], token, entry.data.get(CONF_VERIFY_SSL, True)
+            )
+            if state is not None:
+                await self.async_set_unique_id(state.household_id)
+                self._abort_if_unique_id_mismatch(reason="wrong_household")
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_TOKEN: token}
+                )
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=REAUTH_SCHEMA, errors=errors
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
