@@ -5,6 +5,9 @@ complete_chore:
       example: "3f1c2a4e-0000-4000-8000-000000000001"
       selector:
         text:
+    completed_step_ids:
+      selector:
+        object:
     member_id:
       example: "9a8b7c6d-0000-4000-8000-000000000002"
       selector:
@@ -58,6 +61,87 @@ run_routine:
       example: "9a8b7c6d-0000-4000-8000-000000000002"
       selector:
         text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: taskbandit
+
+approve_chore:
+  fields:
+    chore_id:
+      required: true
+      example: "3f1c2a4e-0000-4000-8000-000000000001"
+      selector:
+        text:
+    member_id:
+      example: "9a8b7c6d-0000-4000-8000-000000000002"
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: taskbandit
+
+send_back_chore:
+  fields:
+    chore_id:
+      required: true
+      example: "3f1c2a4e-0000-4000-8000-000000000001"
+      selector:
+        text:
+    member_id:
+      example: "9a8b7c6d-0000-4000-8000-000000000002"
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: taskbandit
+
+resolve_reward_request:
+  fields:
+    request_id:
+      required: true
+      selector:
+        text:
+    approved:
+      required: true
+      selector:
+        boolean:
+    member_id:
+      example: "9a8b7c6d-0000-4000-8000-000000000002"
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: taskbandit
+
+redeem_reward:
+  fields:
+    reward_id:
+      required: true
+      selector:
+        text:
+    member_id:
+      example: "9a8b7c6d-0000-4000-8000-000000000002"
+      selector:
+        text:
+    date:
+      selector:
+        date:
     config_entry_id:
       selector:
         config_entry:

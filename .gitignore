@@ -10,3 +10,4 @@ htmlcov/
 *.zip
 .idea/
 .vscode/
+node_modules/

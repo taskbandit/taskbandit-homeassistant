@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from typing import Any
 
 import aiohttp
@@ -11,9 +12,11 @@ import aiohttp
 from .const import (
     API_PATH,
     REQUEST_TIMEOUT,
+    SCOPE_APPROVALS,
     SCOPE_CHORES,
     SCOPE_PRESENCE,
     SCOPE_READ,
+    SCOPE_REWARDS,
     SCOPE_ROUTINES,
 )
 
@@ -53,6 +56,18 @@ class TaskBanditFeatureDisabledError(TaskBanditApiError):
 
 class TaskBanditPresenceDisabledError(TaskBanditApiError):
     """The household has presence turned off (409 presence_disabled)."""
+
+
+# Ids go into the URL path. Anything that could leave the path (`/`, `.`, `?`, `#`, `%`)
+# would let whoever calls a service reach a different endpoint than the one checked.
+_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def _segment(value: str) -> str:
+    """An id that is safe to put in a URL path."""
+    if not isinstance(value, str) or not _ID.fullmatch(value):
+        raise TaskBanditApiError(400, "invalid_id", f"Not a TaskBandit id: {value!r}")
+    return value
 
 
 def normalize_url(url: str, default_scheme: str = "https") -> str:
@@ -99,19 +114,32 @@ def _outcome(data: Any) -> str:
 class TaskBanditClient:
     """Client for `<server>/api/integrations/home-assistant`."""
 
-    def __init__(self, session: aiohttp.ClientSession, url: str, token: str) -> None:
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        url: str,
+        token: str,
+        language: str | None = None,
+    ) -> None:
         self._session = session
         self.server_url = normalize_url(url)
         self._token = token
+        self._language = language
+
+    def _headers(self) -> dict[str, str]:
+        headers = {
+            "Authorization": f"Bearer {self._token}",
+            "Accept": "application/json",
+        }
+        if self._language:
+            headers["Accept-Language"] = self._language
+        return headers
 
     async def _request(
         self, method: str, path: str, scope: str, payload: Any | None = None
     ) -> Any:
         url = f"{self.server_url}{API_PATH}{path}"
-        headers = {
-            "Authorization": f"Bearer {self._token}",
-            "Accept": "application/json",
-        }
+        headers = self._headers()
         try:
             async with asyncio.timeout(REQUEST_TIMEOUT):
                 async with self._session.request(
@@ -151,11 +179,19 @@ class TaskBanditClient:
             raise TaskBanditApiError(200, None, "Unexpected response from /state")
         return data
 
-    async def complete_chore(self, chore_id: str, member_id: str | None = None) -> str:
+    async def complete_chore(
+        self,
+        chore_id: str,
+        member_id: str | None = None,
+        step_ids: list[str] | None = None,
+    ) -> str:
         """Complete a chore (done by `member_id` if it is unassigned) and return the outcome."""
+        body: dict[str, Any] = dict(_member(member_id))
+        if step_ids:
+            body["completedChecklistItemIds"] = step_ids
         return _outcome(
             await self._request(
-                "POST", f"/chores/{chore_id}/complete", SCOPE_CHORES, _member(member_id)
+                "POST", f"/chores/{_segment(chore_id)}/complete", SCOPE_CHORES, body
             )
         )
 
@@ -163,7 +199,7 @@ class TaskBanditClient:
         """Start a chore (claimed by `member_id` if it is unassigned) and return the outcome."""
         return _outcome(
             await self._request(
-                "POST", f"/chores/{chore_id}/start", SCOPE_CHORES, _member(member_id)
+                "POST", f"/chores/{_segment(chore_id)}/start", SCOPE_CHORES, _member(member_id)
             )
         )
 
@@ -172,7 +208,7 @@ class TaskBanditClient:
         return _outcome(
             await self._request(
                 "POST",
-                f"/chores/{chore_id}/assign",
+                f"/chores/{_segment(chore_id)}/assign",
                 SCOPE_CHORES,
                 {"memberId": member_id},
             )
@@ -181,9 +217,70 @@ class TaskBanditClient:
     async def run_routine(self, routine_id: str, member_id: str | None = None) -> dict[str, Any]:
         """Run a routine (for `member_id`, if given) and return the run."""
         data = await self._request(
-            "POST", f"/routines/{routine_id}/run", SCOPE_ROUTINES, _member(member_id)
+            "POST", f"/routines/{_segment(routine_id)}/run", SCOPE_ROUTINES, _member(member_id)
         )
         return data if isinstance(data, dict) else {}
+
+    async def review_chore(
+        self, chore_id: str, approve: bool, member_id: str, note: str | None = None
+    ) -> str:
+        """Approve a chore, or send it back, as a parent."""
+        body: dict[str, Any] = {"memberId": member_id}
+        if note:
+            body["note"] = note
+        action = "approve" if approve else "reject"
+        return _outcome(
+            await self._request(
+                "POST", f"/chores/{_segment(chore_id)}/{action}", SCOPE_APPROVALS, body
+            )
+        )
+
+    async def resolve_reward_request(
+        self, request_id: str, approve: bool, member_id: str, note: str | None = None
+    ) -> str:
+        """Approve or decline a reward request, as a parent."""
+        body: dict[str, Any] = {"memberId": member_id, "approved": approve}
+        if note:
+            body["note"] = note
+        return _outcome(
+            await self._request(
+                "POST", f"/redemptions/{_segment(request_id)}/resolve", SCOPE_APPROVALS, body
+            )
+        )
+
+    async def redeem_reward(
+        self, reward_id: str, member_id: str, date: str | None = None
+    ) -> str:
+        """Redeem a reward with a child's points."""
+        body: dict[str, Any] = {"memberId": member_id}
+        if date:
+            body["date"] = date
+        return _outcome(
+            await self._request(
+                "POST", f"/rewards/{_segment(reward_id)}/redeem", SCOPE_REWARDS, body
+            )
+        )
+
+    async def get_photo(
+        self, chore_id: str, photo_id: str, member_id: str
+    ) -> tuple[bytes, str]:
+        """A proof photo of a chore that waits for approval: its bytes and content type."""
+        url = (
+            f"{self.server_url}{API_PATH}/chores/{_segment(chore_id)}"
+            f"/photos/{_segment(photo_id)}"
+        )
+        try:
+            async with asyncio.timeout(REQUEST_TIMEOUT):
+                async with self._session.get(
+                    url, params={"memberId": _segment(member_id)}, headers=self._headers()
+                ) as resp:
+                    if resp.status >= 400:
+                        raise TaskBanditApiError(resp.status, None, "Photo not available")
+                    return await resp.read(), resp.headers.get("Content-Type", "")
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise TaskBanditConnectionError(
+                f"Could not reach TaskBandit at {self.server_url}: {err}"
+            ) from err
 
     async def set_presence(self, members: list[dict[str, Any]]) -> None:
         """Report who is home."""

@@ -43,6 +43,13 @@
         "data": {
           "token": "Token"
         }
+      },
+      "reconfigure": {
+        "title": "Token cseréje",
+        "description": "Illessz be egy új tokent a TaskBanditből (Beállítások → Integrációk → Home Assistant), például olyat, amely jóváhagyni vagy jutalmat beváltani is tud.",
+        "data": {
+          "token": "Token"
+        }
       }
     },
     "error": {
@@ -56,7 +63,8 @@
     "abort": {
       "already_configured": "Ez a háztartás már be van állítva.",
       "reauth_successful": "A token frissült.",
-      "wrong_household": "Ez a token egy másik háztartáshoz tartozik."
+      "wrong_household": "Ez a token egy másik háztartáshoz tartozik.",
+      "reconfigure_successful": "A token frissült."
     },
     "flow_title": "TaskBandit ({url})"
   },
@@ -156,6 +164,10 @@
         "member_id": {
           "name": "Elvégezte",
           "description": "A TaskBandit-tag, aki elvégezte. Alapértelmezés: a műveletet indító Home Assistant felhasználó tagja."
+        },
+        "completed_step_ids": {
+          "name": "Kész lépések",
+          "description": "A kipipált lépések azonosítói."
         }
       }
     },
@@ -212,6 +224,112 @@
           "description": "A TaskBandit-tag, aki elvégezte. Alapértelmezés: a műveletet indító Home Assistant felhasználó tagja."
         }
       }
+    },
+    "approve_chore": {
+      "name": "Feladat jóváhagyása",
+      "description": "Jóváhagy egy beküldött feladatot. Szülőhöz vagy adminhoz rendelt Home Assistant-felhasználó kell hozzá.",
+      "fields": {
+        "chore_id": {
+          "name": "Feladatazonosító",
+          "description": "A feladat azonosítója."
+        },
+        "member_id": {
+          "name": "Jóváhagyta",
+          "description": "A szülő vagy admin. Csak automatizálás állítja be: Home Assistant-felhasználónál mindig a saját tagja."
+        },
+        "note": {
+          "name": "Megjegyzés",
+          "description": "Rövid megjegyzés, amelyet a tag lát."
+        },
+        "config_entry_id": {
+          "name": "Háztartás",
+          "description": "A TaskBandit háztartás. Csak akkor kell, ha több is be van állítva."
+        }
+      }
+    },
+    "send_back_chore": {
+      "name": "Feladat visszaküldése",
+      "description": "Javításra visszaküld egy beküldött feladatot. Szülőhöz vagy adminhoz rendelt Home Assistant-felhasználó kell hozzá.",
+      "fields": {
+        "chore_id": {
+          "name": "Feladatazonosító",
+          "description": "A feladat azonosítója."
+        },
+        "member_id": {
+          "name": "Jóváhagyta",
+          "description": "A szülő vagy admin. Csak automatizálás állítja be: Home Assistant-felhasználónál mindig a saját tagja."
+        },
+        "note": {
+          "name": "Megjegyzés",
+          "description": "Rövid megjegyzés, amelyet a tag lát."
+        },
+        "config_entry_id": {
+          "name": "Háztartás",
+          "description": "A TaskBandit háztartás. Csak akkor kell, ha több is be van állítva."
+        }
+      }
+    },
+    "resolve_reward_request": {
+      "name": "Jutalomkérés elbírálása",
+      "description": "Jóváhagy vagy elutasít egy kért jutalmat.",
+      "fields": {
+        "request_id": {
+          "name": "Kérésazonosító",
+          "description": "A jutalomkérés azonosítója."
+        },
+        "approved": {
+          "name": "Jóváhagyva",
+          "description": "Be: jóváhagyás, ki: elutasítás."
+        },
+        "member_id": {
+          "name": "Jóváhagyta",
+          "description": "A szülő vagy admin. Csak automatizálás állítja be: Home Assistant-felhasználónál mindig a saját tagja."
+        },
+        "note": {
+          "name": "Megjegyzés",
+          "description": "Rövid megjegyzés, amelyet a tag lát."
+        },
+        "config_entry_id": {
+          "name": "Háztartás",
+          "description": "A TaskBandit háztartás. Csak akkor kell, ha több is be van állítva."
+        }
+      }
+    },
+    "redeem_reward": {
+      "name": "Jutalom beváltása",
+      "description": "Egy gyerek pontjaiból beváltja a jutalmat.",
+      "fields": {
+        "reward_id": {
+          "name": "Jutalomazonosító",
+          "description": "A jutalom azonosítója."
+        },
+        "member_id": {
+          "name": "Gyerek",
+          "description": "Kinek a pontjaiból. A gyerek saját felhasználója csak a sajátját költheti."
+        },
+        "date": {
+          "name": "Nap",
+          "description": "A lefoglalandó nap, napi jutalmaknál."
+        },
+        "config_entry_id": {
+          "name": "Háztartás",
+          "description": "A TaskBandit háztartás. Csak akkor kell, ha több is be van állítva."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "name_an_adult": {
+      "message": "A member_id mezőben add meg a jóváhagyó szülőt vagy admint."
+    },
+    "adult_login_needed": {
+      "message": "Jóváhagyni csak szülőhöz vagy adminhoz rendelt Home Assistant-felhasználó tud."
+    },
+    "own_points_only": {
+      "message": "Csak a saját pontjaidat költheted el."
+    },
+    "name_a_child": {
+      "message": "Jutalmat csak gyerek válthat be. Válaszd ki, melyik."
     }
   }
 }

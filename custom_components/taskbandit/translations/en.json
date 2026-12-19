@@ -43,6 +43,13 @@
         "data": {
           "token": "Token"
         }
+      },
+      "reconfigure": {
+        "title": "Change the token",
+        "description": "Paste a new token from TaskBandit (Settings → Integrations → Home Assistant), for example one that may also approve chores or redeem rewards.",
+        "data": {
+          "token": "Token"
+        }
       }
     },
     "error": {
@@ -56,7 +63,8 @@
     "abort": {
       "already_configured": "This household is already set up.",
       "reauth_successful": "The token was updated.",
-      "wrong_household": "That token belongs to a different household."
+      "wrong_household": "That token belongs to a different household.",
+      "reconfigure_successful": "The token was updated."
     },
     "flow_title": "TaskBandit ({url})"
   },
@@ -156,6 +164,10 @@
         "member_id": {
           "name": "Done by",
           "description": "The TaskBandit member who did it. Defaults to the member of the Home Assistant user who called the action."
+        },
+        "completed_step_ids": {
+          "name": "Steps done",
+          "description": "Ids of the chore steps that were ticked."
         }
       }
     },
@@ -212,6 +224,112 @@
           "description": "The TaskBandit member who did it. Defaults to the member of the Home Assistant user who called the action."
         }
       }
+    },
+    "approve_chore": {
+      "name": "Approve chore",
+      "description": "Approves a chore a child sent in. Needs a Home Assistant user matched to a parent or admin.",
+      "fields": {
+        "chore_id": {
+          "name": "Chore ID",
+          "description": "The id of the chore."
+        },
+        "member_id": {
+          "name": "Approved by",
+          "description": "The parent or admin. Only automations set this: for a Home Assistant user it is always their own member."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note the member sees."
+        },
+        "config_entry_id": {
+          "name": "Household",
+          "description": "The TaskBandit household. Needed only if more than one is set up."
+        }
+      }
+    },
+    "send_back_chore": {
+      "name": "Send chore back",
+      "description": "Sends a submitted chore back to be fixed. Needs a Home Assistant user matched to a parent or admin.",
+      "fields": {
+        "chore_id": {
+          "name": "Chore ID",
+          "description": "The id of the chore."
+        },
+        "member_id": {
+          "name": "Approved by",
+          "description": "The parent or admin. Only automations set this: for a Home Assistant user it is always their own member."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note the member sees."
+        },
+        "config_entry_id": {
+          "name": "Household",
+          "description": "The TaskBandit household. Needed only if more than one is set up."
+        }
+      }
+    },
+    "resolve_reward_request": {
+      "name": "Answer reward request",
+      "description": "Approves or declines a reward a child asked for.",
+      "fields": {
+        "request_id": {
+          "name": "Request ID",
+          "description": "The id of the reward request."
+        },
+        "approved": {
+          "name": "Approved",
+          "description": "On to approve, off to decline."
+        },
+        "member_id": {
+          "name": "Approved by",
+          "description": "The parent or admin. Only automations set this: for a Home Assistant user it is always their own member."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note the member sees."
+        },
+        "config_entry_id": {
+          "name": "Household",
+          "description": "The TaskBandit household. Needed only if more than one is set up."
+        }
+      }
+    },
+    "redeem_reward": {
+      "name": "Redeem reward",
+      "description": "Spends a child's points on a reward.",
+      "fields": {
+        "reward_id": {
+          "name": "Reward ID",
+          "description": "The id of the reward."
+        },
+        "member_id": {
+          "name": "Child",
+          "description": "Whose points to spend. A child's Home Assistant user can only spend their own."
+        },
+        "date": {
+          "name": "Day",
+          "description": "The day to book, for daily rewards."
+        },
+        "config_entry_id": {
+          "name": "Household",
+          "description": "The TaskBandit household. Needed only if more than one is set up."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "name_an_adult": {
+      "message": "Set member_id to the parent or admin who approves."
+    },
+    "adult_login_needed": {
+      "message": "Only a Home Assistant user matched to a parent or admin can approve."
+    },
+    "own_points_only": {
+      "message": "You can only spend your own points."
+    },
+    "name_a_child": {
+      "message": "Only a child can redeem rewards. Choose which child."
     }
   }
 }
