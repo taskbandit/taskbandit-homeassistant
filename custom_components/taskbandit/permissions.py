@@ -10,6 +10,8 @@ whatever a card or a caller sends.
   there.
 - A child's login spends only its own points. A parent's login, and a shared
   screen, name the child.
+- A child's login can't tick off, start, assign or run anything in another
+  member's name.
 - A call without a user (an automation, which only an administrator can write)
   names the member itself.
 """
@@ -80,6 +82,19 @@ def acting_adult(
     if member is None or member.role not in ADULT_ROLES:
         raise _refuse("adult_login_needed")
     return member.id
+
+
+def allowed_member(
+    hass: HomeAssistant,
+    entry: TaskBanditConfigEntry,
+    user_id: str | None,
+    requested: str | None,
+) -> str | None:
+    """A member named in a call: a child's login may only name its own."""
+    viewer = viewer_for(hass, entry, user_id)
+    if requested and viewer.child and requested != viewer.member_id:
+        raise _refuse("own_name_only")
+    return requested
 
 
 def redeeming_child(

@@ -200,7 +200,9 @@ async def _async_handle_webhook(
         return web.Response(status=HTTPStatus.BAD_REQUEST)
 
     runtime = entry.runtime_data
-    delivery = request.headers.get(HEADER_DELIVERY) or payload.get("id")
+    # The id in the body is covered by the signature; the header is not, so a captured push
+    # could be replayed with a new header value.
+    delivery = payload.get("id") or request.headers.get(HEADER_DELIVERY)
     if isinstance(delivery, str) and delivery:
         if delivery in runtime.seen_deliveries:
             return web.Response(status=HTTPStatus.OK)

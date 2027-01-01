@@ -328,6 +328,9 @@
     "own_points_only": {
       "message": "Csak a saját pontjaidat költheted el."
     },
+    "own_name_only": {
+      "message": "Ezt csak a saját nevedben teheted meg."
+    },
     "name_a_child": {
       "message": "Jutalmat csak gyerek válthat be. Válaszd ki, melyik."
     }

@@ -295,6 +295,22 @@ async def test_redeem_refused(
     assert not [call for call in aioclient_mock.mock_calls if call[0].upper() == "POST"]
 
 
+@pytest.mark.parametrize("service", ["complete_chore", "start_chore", "assign_chore"])
+async def test_child_cannot_act_as_another_member(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mapped_entry: MockConfigEntry,
+    users,
+    state_payload,
+    service: str,
+) -> None:
+    """A child's login can't put another member's name on anything."""
+    await _setup(hass, mapped_entry, aioclient_mock, cards_state(state_payload))
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, service, {"chore_id": "c-dish", "member_id": TOM}, users["bea"])
+    assert not [call for call in aioclient_mock.mock_calls if call[0].upper() == "POST"]
+
+
 async def test_complete_sends_steps(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,

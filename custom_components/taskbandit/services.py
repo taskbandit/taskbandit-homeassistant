@@ -41,7 +41,7 @@ from .const import (
     SERVICE_START_CHORE,
 )
 from .coordinator import TaskBanditConfigEntry, async_call_api
-from .permissions import acting_adult, redeeming_child
+from .permissions import acting_adult, allowed_member, redeeming_child
 
 _ENTRY = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
 CHORE_SCHEMA = vol.Schema(
@@ -113,9 +113,9 @@ def _get_entry(hass: HomeAssistant, call: ServiceCall) -> TaskBanditConfigEntry:
 
 def _doer(hass: HomeAssistant, entry: TaskBanditConfigEntry, call: ServiceCall) -> str | None:
     """Who did it: an explicit member_id, else the member of the HA user who called."""
-    return call.data.get(ATTR_MEMBER_ID) or member_for_context(
-        hass, dict(entry.options), call.context
-    )
+    return allowed_member(
+        hass, entry, call.context.user_id, call.data.get(ATTR_MEMBER_ID)
+    ) or member_for_context(hass, dict(entry.options), call.context)
 
 
 @callback
@@ -157,7 +157,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
             entry,
             SCOPE_CHORES,
             entry.runtime_data.client.assign_chore(
-                call.data[ATTR_CHORE_ID], call.data[ATTR_MEMBER_ID]
+                call.data[ATTR_CHORE_ID],
+                allowed_member(hass, entry, call.context.user_id, call.data[ATTR_MEMBER_ID]),
             ),
         )
         await entry.runtime_data.coordinator.async_request_refresh()
