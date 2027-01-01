@@ -351,8 +351,9 @@ async def test_ids_cannot_change_the_endpoint(
 ) -> None:
     """An id that isn't a plain id is refused before anything is sent."""
     await _setup(hass, mapped_entry, aioclient_mock, cards_state(state_payload))
+    # A parent, so the id check is what refuses (a child may not name another member).
     with pytest.raises(HomeAssistantError, match="Not a TaskBandit id"):
-        await _call(hass, service, data, users["bea"])
+        await _call(hass, service, data, users["tom"])
     assert not [call for call in aioclient_mock.mock_calls if call[0].upper() == "POST"]
 
 
