@@ -3,7 +3,7 @@
 [![Validate](https://github.com/kriziw/taskbandit-homeassistant/actions/workflows/validate.yml/badge.svg)](https://github.com/kriziw/taskbandit-homeassistant/actions/workflows/validate.yml)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 
-A Home Assistant integration for [TaskBandit](https://github.com/kriziw/taskbandit-ce), the family chore app. It shows each member's chores, points and streaks in Home Assistant, brings four dashboard cards, lets you tick chores off and run routines, and tells TaskBandit who is home.
+A Home Assistant integration for [TaskBandit](https://taskbandit.app), the family chore app. It shows each member's chores, points and streaks in Home Assistant, brings four dashboard cards, lets you tick chores off and run routines, and tells TaskBandit who is home.
 
 > Screenshot: device page *(placeholder)*
 >
