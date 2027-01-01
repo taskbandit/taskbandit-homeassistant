@@ -328,6 +328,9 @@
     "own_points_only": {
       "message": "You can only spend your own points."
     },
+    "own_name_only": {
+      "message": "You can only do this in your own name."
+    },
     "name_a_child": {
       "message": "Only a child can redeem rewards. Choose which child."
     }

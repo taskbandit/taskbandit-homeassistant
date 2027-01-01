@@ -328,6 +328,9 @@
     "own_points_only": {
       "message": "Du kannst nur deine eigenen Punkte verwenden."
     },
+    "own_name_only": {
+      "message": "Du kannst das nur in deinem eigenen Namen tun."
+    },
     "name_a_child": {
       "message": "Nur Kinder können Belohnungen einlösen. Wähle das Kind."
     }
